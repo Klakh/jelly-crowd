@@ -12,7 +12,7 @@ Légende : ☐ à faire · ☑ fait · ◐ en cours
 - **Version publiée** : releases auto sur GitHub `Klakh/jelly-crowd` (dernière `v0.5.28`). Branche `main`, CI **verte**.
 - **Fait (code, M0→M6)** : catalogue TMDB enrichi (filtres double-sliders genres/années/notes, tri, survol, fiche complète avec affiche + liens TMDB/IMDb, clic dispo → fiche Jellyfin, **scroll infini + rangées de catégories/plateformes**) ; requêtes en file admin **par saison**, **annulables tant que Pending**, avec **date souhaitée** optionnelle (`DesiredAt`, socle pour l'auto-download) ; quotas disque par user (overrides, barre d'usage, refus 403/bouton grisé) ; **limite de requêtes par période** ; disponibilité **temps réel** (`IRequestReconciler` sur `ItemAdded`/`ItemRemoved` + tâche planifiée de secours) ; **« Mes médias » + suppression disque** après rétention, **multi-user aware** (tâche) ; **notifications Discord (embeds) + e-mail SMTP (MailKit, 465/587)** avec boutons de test ; **réglage de langue admin** (auto/en/fr) ; **logo** ; **page admin à onglets** (Demandes/Quotas/Réglages/Notifs) ; **manifest de dépôt** (MAJ auto).
 - **UI auto-hébergée** : Jelly Crowd injecte son shell (`header.js`) via **File Transformation** (seule dépendance plugin) et **héberge ses propres pages** dans un overlay à onglets — **Plugin Pages retiré**.
-- **En cours / prochaine action** : **M7 — Téléchargement automatique des requêtes** (intégration Servarr / scripts custom).
+- **En cours / prochaine action** : **M7 — Téléchargement automatique des requêtes** : code du chemin **Radarr/Sonarr** livré (abstraction `IDownloadClient`, dispatcher, tâche planifiée, config onglet, tests) ; reste la **vérif live**. Backends script/webhook différés.
 - **Bloqué côté agent (à faire par l'utilisateur)** : vérifs live — shell/onglets + thème, suppression (destructif, rétention courte), notifications (Discord/e-mail), séries par saison.
 
 ### Ce qui tourne déjà (vérifié en CI)
@@ -107,23 +107,23 @@ Objectif : un catalogue « Netflix-like » plus riche.
 - ☑ Endpoints/contrats : `with_watch_providers`, `watch_region`, `GET /JellyCrowd/Catalog/Providers` ; UI en grille continue + rangées.
 - ☐ **Vérif (instance live)** : scroll infini fluide, rangées peuplées, filtre par plateforme.
 
-## M7 — Téléchargement automatique des requêtes (Servarr / scripts custom)  ☐ ← PROCHAINE ÉTAPE
+## M7 — Téléchargement automatique des requêtes (Servarr)  ◐ (code fait — chemin Radarr/Sonarr ; reste la vérif live)
 
-Objectif : déclencher **automatiquement le téléchargement** d'une requête une fois **approuvée** (et à partir de sa **date souhaitée** `DesiredAt`), via un backend configurable — **Radarr/Sonarr** ou un **script/webhook custom** — puis laisser la réconciliation existante basculer la requête en `Available` quand le média arrive en biblio.
+Objectif : déclencher **automatiquement le téléchargement** d'une requête une fois **approuvée** (et à partir de sa **date souhaitée** `DesiredAt`), via **Radarr/Sonarr**, puis laisser la réconciliation existante basculer la requête en `Available` quand le média arrive en biblio.
 
 Socle déjà en place : champ **`DesiredAt`** sur les requêtes (date souhaitée, défaut « maintenant »), réconciliation temps réel sur `ItemAdded`, notifications.
 
-- ☐ **Abstraction** `IDownloadClient` (+ `Models/DownloadTarget`) avec un orchestrateur qui prend une requête approuvée et la dispatche au backend configuré. `NoopDownloadClient` par défaut (comportement actuel : file admin manuelle).
-- ☐ **Config admin** (nouvel onglet « Téléchargement ») : sélecteur de backend (Aucun / Servarr / Script / Webhook) + réglages :
-  - Servarr : URL + clé API **Radarr** (films) et **Sonarr** (séries), **dossier racine** + **profil de qualité** (listés via leur API), option *monitor/search now*.
-  - Script : chemin d'un exécutable + gabarit d'arguments ; la requête est passée en **JSON sur stdin** et/ou variables d'environnement.
-  - Webhook : URL POST + en-têtes optionnels ; corps = la requête (JSON).
-- ☐ **Implémentations** : `RadarrSonarrDownloadClient` (lookup par `tmdbId` film ; série par `tmdbId`/`tvdbId`, **par saison** via `DesiredAt`/`Season`), `CustomScriptDownloadClient`, `WebhookDownloadClient`. Builders de payload **purs et testés**.
-- ☐ **Déclenchement** : à l'approbation **si** `DesiredAt <= now`, sinon une **tâche planifiée** (`DownloadDispatchTask`) ramasse les requêtes `Approved` dont `DesiredAt` est échu et non encore dispatchées. Suivi via un champ `DispatchedAt` (idempotent, pas de double envoi).
-- ☐ **États & notifs** : nouvel événement de notification « en téléchargement » (dispatch) ; la bascule `Available` reste pilotée par la réconciliation quand Servarr/le script a importé le fichier.
-- ☐ **Erreurs** : backend injoignable / lookup introuvable / script en échec → log + statut requête inchangé (reste `Approved`, re-tentée au prochain passage de la tâche) ; surfaçage dans la file admin.
-- ☐ **Tests** : builders de payload (Radarr/Sonarr/JSON script/webhook), mapping TMDB→cible, logique d'éligibilité (`DesiredAt`/`DispatchedAt`), contrôleur/tâche avec fakes. Côté JS : réglages d'onglet si UI testable.
-- ☐ **Vérif (instance live)** : configurer Radarr/Sonarr (ou un script), approuver une requête (date du jour) → l'item est ajouté côté Servarr/script ; à l'import en biblio, la requête passe `Available`. Tester aussi une **date future** (dispatch différé par la tâche).
+> **Périmètre livré** : seul le backend **Servarr (Radarr/Sonarr)** est implémenté — c'est le besoin réel (AllDebrid est géré côté Servarr via un pont type RDT-Client, hors plugin). Les backends **Script** et **Webhook** sont **différés** (réintroduire via le même `IDownloadClient` si besoin).
+
+- ☑ **Abstraction** `IDownloadClient` (+ `Models/DownloadTarget`, `Models/DownloadResult`, `Models/DownloadBackend`) + orchestrateur `IDownloadDispatcher`/`DownloadDispatcher` qui dispatche une requête approuvée au backend configuré. Backend `None` par défaut (comportement actuel : file admin manuelle).
+- ☑ **Config admin** (onglet « Téléchargement ») : sélecteur de backend (Aucun / Radarr-Sonarr) + URL/clé API/dossier racine/id de profil de qualité **Radarr** (films) et **Sonarr** (séries), options *monitor* et *search on add*. (i18n onglet en/fr.)
+- ☑ **Implémentation** : `RadarrSonarrDownloadClient` (lookup `movie/lookup/tmdb` Radarr ; `series/lookup?term=tmdb:` Sonarr ; **par saison** via `Season`). Builders de payload/URL **purs et testés** (`ServarrPayloads`, `ServarrEndpoints`). Déjà-présent (HTTP 400 « already/exists ») traité comme succès idempotent.
+- ☑ **Déclenchement** : à l'approbation **si** `DesiredAt <= now` (et à la création si l'approbation n'est pas requise), sinon la **tâche planifiée** `DownloadDispatchTask` (10 min) ramasse les requêtes `Approved` échues et non dispatchées. Suivi via `RequestRecord.DispatchedAt` (idempotent).
+- ☑ **États & notifs** : événement `NotificationEvent.Dispatched` (« Download started ») ; la bascule `Available` reste pilotée par la réconciliation.
+- ☑ **Erreurs** : backend injoignable / lookup introuvable → log + statut inchangé (reste `Approved`, re-tenté au prochain passage de la tâche). Le client ne jette jamais.
+- ☑ **Tests** : `DownloadEligibilityTests`, `ServarrEndpointsTests`, `ServarrPayloadsTests` (films + séries par saison), `DownloadDispatcherTests` (Moq : None/succès/échec/non-éligible/due), store (`JsonRequestStoreDispatchTests`), contrôleur (Approve dispatche / Deny non).
+- ☐ **Vérif (instance live — à faire par l'utilisateur)** : régler Radarr/Sonarr (URL + clé + dossier racine `/data/media/{mov,tv}` + id de profil), approuver une requête (date du jour) → l'item apparaît dans Radarr/Sonarr et le téléchargement démarre ; à l'import en biblio, la requête passe `Available`. Tester aussi une **date future** (dispatch différé par la tâche). **NB séries** : si Sonarr ne résout pas le `tmdb:` (mapping TVDB), voir « hors périmètre ».
+- ☐ **Différé** : `CustomScriptDownloadClient`, `WebhookDownloadClient` (même abstraction `IDownloadClient`).
 
 ---
 

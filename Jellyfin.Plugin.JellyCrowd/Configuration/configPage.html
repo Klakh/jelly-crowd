@@ -37,6 +37,7 @@
           <button type="button" id="jcTabRequests" class="jcTab jcTabActive">Requests</button>
           <button type="button" id="jcTabQuotas" class="jcTab">User quotas</button>
           <button type="button" id="jcTabSettings" class="jcTab">Settings</button>
+          <button type="button" id="jcTabDownload" class="jcTab">Download</button>
           <button type="button" id="jcTabNotifications" class="jcTab">Notifications</button>
         </div>
 
@@ -177,6 +178,74 @@
             </div>
           </div>
 
+          <div id="jcPaneDownload" class="jcTabPane" style="display:none">
+            <div class="selectContainer">
+              <label class="selectLabel" for="DownloadBackend">Automatic download backend</label>
+              <select is="emby-select" id="DownloadBackend" class="emby-select-withcolor emby-select">
+                <option value="None">None (manual fulfillment)</option>
+                <option value="Servarr">Radarr / Sonarr</option>
+              </select>
+              <div class="fieldDescription">When set to Radarr/Sonarr, approved requests are sent automatically (movies → Radarr, shows → Sonarr).</div>
+            </div>
+
+            <div class="verticalSection">
+              <h3 class="sectionTitle">Radarr (movies)</h3>
+              <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="RadarrUrl">Radarr URL</label>
+                <input id="RadarrUrl" type="text" is="emby-input" placeholder="http://radarr:7878" />
+              </div>
+              <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="RadarrApiKey">Radarr API key</label>
+                <input id="RadarrApiKey" type="text" is="emby-input" />
+              </div>
+              <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="RadarrRootFolder">Radarr root folder</label>
+                <input id="RadarrRootFolder" type="text" is="emby-input" placeholder="/data/media/mov" />
+              </div>
+              <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="RadarrQualityProfileId">Radarr quality profile id</label>
+                <input id="RadarrQualityProfileId" type="number" is="emby-input" min="1" step="1" />
+                <div class="fieldDescription">Numeric id of the Radarr quality profile (see Radarr → Settings → Profiles).</div>
+              </div>
+            </div>
+
+            <div class="verticalSection">
+              <h3 class="sectionTitle">Sonarr (shows)</h3>
+              <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="SonarrUrl">Sonarr URL</label>
+                <input id="SonarrUrl" type="text" is="emby-input" placeholder="http://sonarr:8989" />
+              </div>
+              <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="SonarrApiKey">Sonarr API key</label>
+                <input id="SonarrApiKey" type="text" is="emby-input" />
+              </div>
+              <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="SonarrRootFolder">Sonarr root folder</label>
+                <input id="SonarrRootFolder" type="text" is="emby-input" placeholder="/data/media/tv" />
+              </div>
+              <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="SonarrQualityProfileId">Sonarr quality profile id</label>
+                <input id="SonarrQualityProfileId" type="number" is="emby-input" min="1" step="1" />
+                <div class="fieldDescription">Numeric id of the Sonarr quality profile.</div>
+              </div>
+            </div>
+
+            <div class="checkboxContainer checkboxContainer-withDescription">
+              <label class="emby-checkbox-label">
+                <input id="ServarrMonitor" type="checkbox" is="emby-checkbox" />
+                <span>Monitor added titles</span>
+              </label>
+            </div>
+
+            <div class="checkboxContainer checkboxContainer-withDescription">
+              <label class="emby-checkbox-label">
+                <input id="ServarrSearchOnAdd" type="checkbox" is="emby-checkbox" />
+                <span>Search immediately on add</span>
+              </label>
+              <div class="fieldDescription">Trigger a search as soon as the title is added, so the download starts right away.</div>
+            </div>
+          </div>
+
           <div>
             <button is="emby-button" type="submit" class="raised button-submit block emby-button">
               <span>Save</span>
@@ -206,9 +275,11 @@
         document.querySelector('#jcPaneRequests').style.display = isRequests ? '' : 'none';
         document.querySelector('#jcPaneSettings').style.display = tab === 'settings' ? '' : 'none';
         document.querySelector('#jcPaneQuotas').style.display = tab === 'quotas' ? '' : 'none';
+        document.querySelector('#jcPaneDownload').style.display = tab === 'download' ? '' : 'none';
         document.querySelector('#jcPaneNotifications').style.display = tab === 'notifications' ? '' : 'none';
         document.querySelector('#jcTabSettings').classList.toggle('jcTabActive', tab === 'settings');
         document.querySelector('#jcTabQuotas').classList.toggle('jcTabActive', tab === 'quotas');
+        document.querySelector('#jcTabDownload').classList.toggle('jcTabActive', tab === 'download');
         document.querySelector('#jcTabNotifications').classList.toggle('jcTabActive', tab === 'notifications');
         document.querySelector('#jcTabRequests').classList.toggle('jcTabActive', isRequests);
       }
@@ -307,6 +378,7 @@
 
       document.querySelector('#jcTabSettings').addEventListener('click', function () { jcActivateTab('settings'); });
       document.querySelector('#jcTabQuotas').addEventListener('click', function () { jcActivateTab('quotas'); });
+      document.querySelector('#jcTabDownload').addEventListener('click', function () { jcActivateTab('download'); });
       document.querySelector('#jcTabNotifications').addEventListener('click', function () { jcActivateTab('notifications'); });
       document.querySelector('#jcTabRequests').addEventListener('click', function () { jcActivateTab('requests'); });
 
@@ -337,6 +409,17 @@
             document.querySelector('#SmtpFromAddress').value = config.SmtpFromAddress || '';
             document.querySelector('#NotificationEmailTo').value = config.NotificationEmailTo || '';
             document.querySelector('#SmtpAllowInvalidCertificate').checked = !!config.SmtpAllowInvalidCertificate;
+            document.querySelector('#DownloadBackend').value = config.DownloadBackend || 'None';
+            document.querySelector('#RadarrUrl').value = config.RadarrUrl || '';
+            document.querySelector('#RadarrApiKey').value = config.RadarrApiKey || '';
+            document.querySelector('#RadarrRootFolder').value = config.RadarrRootFolder || '';
+            document.querySelector('#RadarrQualityProfileId').value = config.RadarrQualityProfileId || 1;
+            document.querySelector('#SonarrUrl').value = config.SonarrUrl || '';
+            document.querySelector('#SonarrApiKey').value = config.SonarrApiKey || '';
+            document.querySelector('#SonarrRootFolder').value = config.SonarrRootFolder || '';
+            document.querySelector('#SonarrQualityProfileId').value = config.SonarrQualityProfileId || 1;
+            document.querySelector('#ServarrMonitor').checked = config.ServarrMonitor !== false;
+            document.querySelector('#ServarrSearchOnAdd').checked = config.ServarrSearchOnAdd !== false;
             buildQuotaOverrides(config);
             Dashboard.hideLoadingMsg();
           });
@@ -365,6 +448,17 @@
             config.SmtpFromAddress = document.querySelector('#SmtpFromAddress').value;
             config.NotificationEmailTo = document.querySelector('#NotificationEmailTo').value;
             config.SmtpAllowInvalidCertificate = document.querySelector('#SmtpAllowInvalidCertificate').checked;
+            config.DownloadBackend = document.querySelector('#DownloadBackend').value;
+            config.RadarrUrl = document.querySelector('#RadarrUrl').value;
+            config.RadarrApiKey = document.querySelector('#RadarrApiKey').value;
+            config.RadarrRootFolder = document.querySelector('#RadarrRootFolder').value;
+            config.RadarrQualityProfileId = parseInt(document.querySelector('#RadarrQualityProfileId').value || '1', 10);
+            config.SonarrUrl = document.querySelector('#SonarrUrl').value;
+            config.SonarrApiKey = document.querySelector('#SonarrApiKey').value;
+            config.SonarrRootFolder = document.querySelector('#SonarrRootFolder').value;
+            config.SonarrQualityProfileId = parseInt(document.querySelector('#SonarrQualityProfileId').value || '1', 10);
+            config.ServarrMonitor = document.querySelector('#ServarrMonitor').checked;
+            config.ServarrSearchOnAdd = document.querySelector('#ServarrSearchOnAdd').checked;
             config.QuotaOverrides = collectQuotaOverrides();
             ApiClient.updatePluginConfiguration(JellyCrowdConfig.pluginUniqueId, config).then(function (result) {
               Dashboard.processPluginConfigurationUpdateResult(result);
@@ -422,6 +516,7 @@
         function applyLabels() {
           document.querySelector('#jcTabSettings').textContent = t('tab_settings');
           document.querySelector('#jcTabQuotas').textContent = t('tab_quotas');
+          document.querySelector('#jcTabDownload').textContent = t('tab_download');
           document.querySelector('#jcTabNotifications').textContent = t('tab_notifications');
           document.querySelector('#jcTabRequests').textContent = t('tab_requests');
           document.querySelector('#jcQuotaOverridesTitle').textContent = t('admin_quota_title');

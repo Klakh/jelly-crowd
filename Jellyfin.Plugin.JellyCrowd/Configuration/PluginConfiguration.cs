@@ -37,6 +37,17 @@ public class PluginConfiguration : BasePluginConfiguration
     NotificationEmailTo = string.Empty;
     SmtpAllowInvalidCertificate = false;
     Language = "auto";
+    DownloadBackend = DownloadBackend.None;
+    RadarrUrl = string.Empty;
+    RadarrApiKey = string.Empty;
+    RadarrRootFolder = string.Empty;
+    RadarrQualityProfileId = 1;
+    SonarrUrl = string.Empty;
+    SonarrApiKey = string.Empty;
+    SonarrRootFolder = string.Empty;
+    SonarrQualityProfileId = 1;
+    ServarrMonitor = true;
+    ServarrSearchOnAdd = true;
   }
 
   /// <summary>
@@ -135,4 +146,60 @@ public class PluginConfiguration : BasePluginConfiguration
   /// browser/Jellyfin language; a 2-letter code (e.g. <c>"en"</c>, <c>"fr"</c>) forces that language.
   /// </summary>
   public string Language { get; set; }
+
+  /// <summary>
+  /// Gets or sets the backend used to automatically fulfill approved requests. <see cref="DownloadBackend.None"/>
+  /// (default) keeps the manual admin queue behavior.
+  /// </summary>
+  public DownloadBackend DownloadBackend { get; set; }
+
+  /// <summary>
+  /// Gets or sets the Radarr base URL (e.g. <c>http://radarr:7878</c>) used for movie requests.
+  /// </summary>
+  public string RadarrUrl { get; set; }
+
+  /// <summary>
+  /// Gets or sets the Radarr API key.
+  /// </summary>
+  public string RadarrApiKey { get; set; }
+
+  /// <summary>
+  /// Gets or sets the Radarr root folder path where added movies are stored.
+  /// </summary>
+  public string RadarrRootFolder { get; set; }
+
+  /// <summary>
+  /// Gets or sets the Radarr quality profile id applied to added movies.
+  /// </summary>
+  public int RadarrQualityProfileId { get; set; }
+
+  /// <summary>
+  /// Gets or sets the Sonarr base URL (e.g. <c>http://sonarr:8989</c>) used for show requests.
+  /// </summary>
+  public string SonarrUrl { get; set; }
+
+  /// <summary>
+  /// Gets or sets the Sonarr API key.
+  /// </summary>
+  public string SonarrApiKey { get; set; }
+
+  /// <summary>
+  /// Gets or sets the Sonarr root folder path where added series are stored.
+  /// </summary>
+  public string SonarrRootFolder { get; set; }
+
+  /// <summary>
+  /// Gets or sets the Sonarr quality profile id applied to added series.
+  /// </summary>
+  public int SonarrQualityProfileId { get; set; }
+
+  /// <summary>
+  /// Gets or sets a value indicating whether added titles are monitored by Radarr/Sonarr.
+  /// </summary>
+  public bool ServarrMonitor { get; set; }
+
+  /// <summary>
+  /// Gets or sets a value indicating whether Radarr/Sonarr search for the title immediately on add.
+  /// </summary>
+  public bool ServarrSearchOnAdd { get; set; }
 }

@@ -33,6 +33,9 @@ public static class NotificationMessages
       NotificationEvent.Approved => (
         string.Format(CultureInfo.InvariantCulture, "Request approved: {0}", title),
         string.Format(CultureInfo.InvariantCulture, "The {0} request \"{1}\" was approved.", kind, title)),
+      NotificationEvent.Dispatched => (
+        string.Format(CultureInfo.InvariantCulture, "Download started: {0}", title),
+        string.Format(CultureInfo.InvariantCulture, "The {0} \"{1}\" was sent to the download backend.", kind, title)),
       NotificationEvent.Denied => (
         string.Format(CultureInfo.InvariantCulture, "Request denied: {0}", title),
         string.Format(CultureInfo.InvariantCulture, "The {0} request \"{1}\" was denied.", kind, title)),

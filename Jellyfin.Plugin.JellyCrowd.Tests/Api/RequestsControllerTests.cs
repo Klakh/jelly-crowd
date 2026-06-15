@@ -19,9 +19,9 @@ public class RequestsControllerTests
 {
   private static readonly Guid User = Guid.NewGuid();
 
-  private static RequestsController CreateController(IRequestStore store, Guid? userId = null, bool canRequest = true)
+  private static RequestsController CreateController(IRequestStore store, Guid? userId = null, bool canRequest = true, IDownloadDispatcher? dispatcher = null)
   {
-    var controller = new RequestsController(store, new FakeUserAccessor(userId ?? User), new FakeQuotaService(canRequest), new FakeNotificationService())
+    var controller = new RequestsController(store, new FakeUserAccessor(userId ?? User), new FakeQuotaService(canRequest), new FakeNotificationService(), dispatcher ?? new FakeDownloadDispatcher())
     {
       ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
     };
@@ -142,6 +142,32 @@ public class RequestsControllerTests
   }
 
   [Fact]
+  public async Task Approve_DispatchesTheRequest()
+  {
+    var store = new FakeRequestStore();
+    var dispatcher = new FakeDownloadDispatcher();
+    var create = (OkObjectResult)(await CreateController(store).Create(ValidDto(), CancellationToken.None)).Result!;
+    var id = ((RequestRecord)create.Value!).Id;
+
+    await CreateController(store, dispatcher: dispatcher).Approve(id, CancellationToken.None);
+
+    Assert.Contains(id, dispatcher.Dispatched);
+  }
+
+  [Fact]
+  public async Task Deny_DoesNotDispatch()
+  {
+    var store = new FakeRequestStore();
+    var dispatcher = new FakeDownloadDispatcher();
+    var create = (OkObjectResult)(await CreateController(store).Create(ValidDto(), CancellationToken.None)).Result!;
+    var id = ((RequestRecord)create.Value!).Id;
+
+    await CreateController(store, dispatcher: dispatcher).Deny(id, CancellationToken.None);
+
+    Assert.Empty(dispatcher.Dispatched);
+  }
+
+  [Fact]
   public async Task Deny_Missing_ReturnsNotFound()
   {
     var result = await CreateController(new FakeRequestStore()).Deny(Guid.NewGuid(), CancellationToken.None);
@@ -228,6 +254,19 @@ public class RequestsControllerTests
     public Task SendTestAsync(string channel, CancellationToken cancellationToken) => Task.CompletedTask;
   }
 
+  private sealed class FakeDownloadDispatcher : IDownloadDispatcher
+  {
+    public List<Guid> Dispatched { get; } = new();
+
+    public Task DispatchAsync(RequestRecord request, CancellationToken cancellationToken)
+    {
+      Dispatched.Add(request.Id);
+      return Task.CompletedTask;
+    }
+
+    public Task DispatchDueAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+  }
+
   private sealed class FakeRequestStore : IRequestStore
   {
     private readonly List<RequestRecord> _items = new();
@@ -283,6 +322,20 @@ public class RequestsControllerTests
 
       return Task.FromResult(record);
     }
+
+    public Task<RequestRecord?> MarkDispatchedAsync(Guid id, CancellationToken cancellationToken)
+    {
+      var record = _items.FirstOrDefault(r => r.Id == id);
+      if (record is not null)
+      {
+        record.DispatchedAt = DateTime.UtcNow;
+      }
+
+      return Task.FromResult(record);
+    }
+
+    public Task<IReadOnlyList<RequestRecord>> GetDispatchableAsync(DateTime nowUtc, CancellationToken cancellationToken)
+      => Task.FromResult<IReadOnlyList<RequestRecord>>(_items.Where(r => DownloadEligibility.IsDispatchable(r, nowUtc)).ToList());
 
     public Task<bool> CancelAsync(Guid id, Guid userId, CancellationToken cancellationToken)
     {

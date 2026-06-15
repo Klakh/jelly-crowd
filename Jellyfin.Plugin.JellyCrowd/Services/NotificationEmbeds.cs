@@ -20,6 +20,7 @@ public static class NotificationEmbeds
 
   private const int CreatedColor = 0x3B82F6;   // blue
   private const int ApprovedColor = 0x6366F1;  // indigo
+  private const int DispatchedColor = 0xF59E0B; // amber
   private const int AvailableColor = 0x10B981; // green
   private const int DeniedColor = 0xEF4444;    // red
 
@@ -110,6 +111,7 @@ public static class NotificationEmbeds
   {
     NotificationEvent.Created => CreatedColor,
     NotificationEvent.Approved => ApprovedColor,
+    NotificationEvent.Dispatched => DispatchedColor,
     NotificationEvent.Available => AvailableColor,
     NotificationEvent.Denied => DeniedColor,
     _ => CreatedColor
@@ -119,6 +121,7 @@ public static class NotificationEmbeds
   {
     NotificationEvent.Created => "Pending",
     NotificationEvent.Approved => "Approved",
+    NotificationEvent.Dispatched => "Downloading",
     NotificationEvent.Available => "Available",
     NotificationEvent.Denied => "Denied",
     _ => "Updated"

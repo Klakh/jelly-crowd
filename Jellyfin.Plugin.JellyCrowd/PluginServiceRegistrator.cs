@@ -31,6 +31,8 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
       sp.GetRequiredService<ILibraryMatcher>(),
       sp.GetRequiredService<Func<PluginConfiguration>>()));
     serviceCollection.AddSingleton<IRequestReconciler, RequestReconciler>();
+    serviceCollection.AddSingleton<IDownloadClient, RadarrSonarrDownloadClient>();
+    serviceCollection.AddSingleton<IDownloadDispatcher, DownloadDispatcher>();
     serviceCollection.AddHostedService<WebInjectionService>();
     serviceCollection.AddHostedService<LibraryEventEntryPoint>();
   }

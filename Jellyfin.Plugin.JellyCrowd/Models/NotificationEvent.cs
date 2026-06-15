@@ -16,6 +16,11 @@ public enum NotificationEvent
   Approved,
 
   /// <summary>
+  /// A request was dispatched to the download backend (download started).
+  /// </summary>
+  Dispatched,
+
+  /// <summary>
   /// An administrator denied a request.
   /// </summary>
   Denied,

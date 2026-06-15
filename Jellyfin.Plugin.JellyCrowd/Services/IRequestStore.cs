@@ -82,6 +82,23 @@ public interface IRequestStore
   Task<RequestRecord?> MarkAvailableAsync(Guid id, string jellyfinItemId, CancellationToken cancellationToken);
 
   /// <summary>
+  /// Stamps a request as dispatched to the download backend (records the dispatch time). Idempotent
+  /// guard so the request is never submitted twice.
+  /// </summary>
+  /// <param name="id">The request identifier.</param>
+  /// <param name="cancellationToken">The cancellation token.</param>
+  /// <returns>The updated request, or <c>null</c> if not found.</returns>
+  Task<RequestRecord?> MarkDispatchedAsync(Guid id, CancellationToken cancellationToken);
+
+  /// <summary>
+  /// Gets the approved requests whose desired time has elapsed and that have not yet been dispatched.
+  /// </summary>
+  /// <param name="nowUtc">The current UTC instant.</param>
+  /// <param name="cancellationToken">The cancellation token.</param>
+  /// <returns>The requests ready to dispatch.</returns>
+  Task<IReadOnlyList<RequestRecord>> GetDispatchableAsync(DateTime nowUtc, CancellationToken cancellationToken);
+
+  /// <summary>
   /// Cancels (removes) one of the user's own requests, only while it is still pending.
   /// </summary>
   /// <param name="id">The request identifier.</param>

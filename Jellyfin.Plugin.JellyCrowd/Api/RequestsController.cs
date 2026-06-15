@@ -23,6 +23,7 @@ public class RequestsController : ControllerBase
   private readonly ICurrentUserAccessor _userAccessor;
   private readonly IQuotaService _quotaService;
   private readonly INotificationService _notificationService;
+  private readonly IDownloadDispatcher _downloadDispatcher;
 
   /// <summary>
   /// Initializes a new instance of the <see cref="RequestsController"/> class.
@@ -31,16 +32,19 @@ public class RequestsController : ControllerBase
   /// <param name="userAccessor">The current-user accessor.</param>
   /// <param name="quotaService">The quota service used to enforce per-user limits.</param>
   /// <param name="notificationService">The notification service.</param>
+  /// <param name="downloadDispatcher">The download dispatcher used to auto-fulfill approved requests.</param>
   public RequestsController(
     IRequestStore store,
     ICurrentUserAccessor userAccessor,
     IQuotaService quotaService,
-    INotificationService notificationService)
+    INotificationService notificationService,
+    IDownloadDispatcher downloadDispatcher)
   {
     _store = store;
     _userAccessor = userAccessor;
     _quotaService = quotaService;
     _notificationService = notificationService;
+    _downloadDispatcher = downloadDispatcher;
   }
 
   /// <summary>
@@ -113,6 +117,13 @@ public class RequestsController : ControllerBase
       cancellationToken).ConfigureAwait(false);
 
     _ = _notificationService.NotifyRequestEventAsync(created, NotificationEvent.Created, CancellationToken.None);
+
+    // When approval is not required, the request is created already approved: dispatch it right away.
+    if (created.Status == RequestStatus.Approved)
+    {
+      _ = _downloadDispatcher.DispatchAsync(created, CancellationToken.None);
+    }
+
     return Ok(created);
   }
 
@@ -237,6 +248,12 @@ public class RequestsController : ControllerBase
 
     var notificationEvent = status == RequestStatus.Approved ? NotificationEvent.Approved : NotificationEvent.Denied;
     _ = _notificationService.NotifyRequestEventAsync(updated, notificationEvent, CancellationToken.None);
+
+    if (status == RequestStatus.Approved)
+    {
+      _ = _downloadDispatcher.DispatchAsync(updated, CancellationToken.None);
+    }
+
     return Ok(updated);
   }
 }

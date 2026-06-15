@@ -64,6 +64,12 @@ public class RequestRecord
   public DateTime? DesiredAt { get; set; }
 
   /// <summary>
+  /// Gets or sets the UTC time the request was dispatched to the download backend (Radarr/Sonarr), if any.
+  /// Set once on a successful dispatch to guarantee the request is never submitted twice.
+  /// </summary>
+  public DateTime? DispatchedAt { get; set; }
+
+  /// <summary>
   /// Gets or sets the UTC time an administrator approved or denied the request, if any.
   /// </summary>
   public DateTime? DecidedAt { get; set; }
